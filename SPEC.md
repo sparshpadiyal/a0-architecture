@@ -1,6 +1,6 @@
 # A0 Architecture Specification (portable)
 
-Version 1.1, 2026-06-10. Author: Sparsh Padiyal with Claude (Fable 5).
+Version 1.1, 2026-06-12. Author: Sparsh Padiyal with Claude (Fable 5).
 Origin project: AI Shorts (ARCH-005). Written to be reusable on any project and any AI platform (Claude, ChatGPT, Cursor, custom stacks). Self-contained; no AI Shorts context required.
 
 ## 1. Problem this solves
@@ -109,5 +109,5 @@ Hub and spoke holds for judgment: subagents never talk to each other. Mechanical
 
 ## Changelog
 
-- 2026-06-10 v1.1. Subagent role-class taxonomy added (observe, act, judge, regulate), plumbing rule, metaphor discipline.
-- 2026-06-10 v1.0. Initial portable spec, distilled from AI Shorts ARCH-005 discussion (owner concept, jointly refined).
+- 2026-06-12 v1.1. Subagent role-class taxonomy added (observe, act, judge, regulate), plumbing rule, metaphor discipline.
+- 2026-06-12 v1.0. Initial portable spec, distilled from AI Shorts ARCH-005 discussion (owner concept, jointly refined).
