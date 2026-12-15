@@ -1,6 +1,6 @@
 # A0 Architecture Specification (portable)
 
-Version 1.1, 2026-06-12. Author: Sparsh Padiyal with Claude (Fable 5).
+Version 1.2, 2026-12-15. Author: Sparsh Padiyal with Claude (Fable 5).
 Origin project: AI Shorts (ARCH-005). Written to be reusable on any project and any AI platform (Claude, ChatGPT, Cursor, custom stacks). Self-contained; no AI Shorts context required.
 
 ## 1. Problem this solves
@@ -23,7 +23,7 @@ Long-running agentic projects fail in two ways: the orchestrating agent's contex
 
 - Stateless, single-turn. Context lasts exactly one dispatch; nothing carries over.
 - Preconfigured by role via their own system prompts (QC, research, generation, compose and so on).
-- Receive from A0 (or from a reflex rule): task, minimum necessary context, tool subset.
+- Receive from A0 or a reflex rule the task, minimum necessary context, and the skill references and tool bindings from the role contract.
 - Output goes to the blackboard in full, never directly into A0's context and never directly to another subagent.
 
 ### Blackboard (spine)
@@ -59,6 +59,47 @@ Plumbing rule: transport mechanics (auth, API handshakes, file IO) are tools, no
 
 Metaphor discipline: anatomy is a mnemonic, not a design generator. A new organ must carry a distinct contract (permissions, retry semantics, validation needs) or it is a role within an existing class.
 
+### Role capability contract
+
+Define a versioned contract for each role. A role class sets its side-effect and independence rules. The contract specifies what that role needs to perform its work.
+
+| Field | What to specify |
+|---|---|
+| `role_id`, `revision`, `class` | Stable role identifier, contract revision, and one of `observe`, `act`, `judge`, or `regulate`. |
+| `inputs` | Required input names. At dispatch, supply the relevant artifacts and their revisions. |
+| `skills` | References to the instructions or methods the agent must be able to load and apply. |
+| `operations` | Required operation IDs, their allowed targets, and the access each operation needs. Bind them to concrete tools in the execution environment. |
+| `output_schema` | The schema the result must satisfy before downstream work uses it. |
+| `preflight` | A small fixture and observable checks that exercise the required operations and skill. |
+
+Example role contract. File paths are illustrative.
+
+```yaml
+role_id: asset-researcher
+revision: 1
+class: observe
+inputs: [asset_brief]
+skills: [guides/asset-evaluation.md]
+operations:
+  - {id: search_web, target: public_web, access: read}
+  - {id: open_source, target: public_asset_pages, access: read}
+output_schema: schemas/asset-candidate.json
+preflight:
+  fixture: fixtures/asset-search.json
+  checks:
+    - Search for the fixture title and open the expected publisher page.
+    - Return the source URL and licence URL in the output schema.
+```
+
+### Capability preflight
+
+1. **Resolve.** In the agent's execution environment, resolve the skill references and operation bindings. Confirm access to the task's inputs and effective grants for the allowed operations and targets. Use runtime permissions or tool allowlists to enforce scope. Role instructions describe intended behavior. Apply the class rules above as well, including independence for Judge.
+2. **Probe.** Run the representative task with the bound tools and validate the observable evidence and result shape. For a write operation, verify the target grant and exercise the operation on an isolated fixture or dry run. Validate a claimed result against tool output or an artifact.
+3. **Record and route.** The runner writes `role_id`, `role_revision`, `runtime_id`, `bindings`, `status`, `evidence_refs`, and `blockers` to the blackboard. Set `status` to `ready` with an empty `blockers` list when all required checks pass. Otherwise set `status` to `blocked` and give each blocker a `requirement` and a `reason` of `missing_input`, `missing_skill`, `missing_tool`, `permission_denied`, `scope_unenforced`, or `probe_failed`. The dispatcher releases only `ready` work. The blackboard stores and validates the record mechanically.
+4. **Recover.** A0 can configure authorized access, bind an equivalent tool within the same scope, or reassign the affected work. Run the relevant check again after a correction. Unaffected work can continue.
+
+A passing check can be reused while the role revision, loaded skills, runtime identity, bindings, and grants stay the same. Recheck when any of them changes or an access failure occurs. Check each assignment's input access and target scope at dispatch.
+
 ## 3. Routing (the pollution defense)
 
 Two kinds of routing, strictly separated:
@@ -81,6 +122,7 @@ Hub and spoke holds for judgment: subagents never talk to each other. Mechanical
 
 ## 6. Failure rules
 
+- Capability failures block the affected dispatch. Recheck after the missing capability or access issue is resolved.
 - Every agentic loop has a hard retry bound (default 2), then escalation to a human gate. Unbounded generate-judge loops are forbidden.
 - Subagent outputs failing schema validation: retry once, then dead-letter to the human.
 - The fast path entry is written before the action executes, so a crash never loses the decision record.
@@ -109,5 +151,6 @@ Hub and spoke holds for judgment: subagents never talk to each other. Mechanical
 
 ## Changelog
 
+- 2026-12-15 v1.2. Added role capability contracts, execution-environment checks, and readiness records for dispatch and recovery.
 - 2026-06-12 v1.1. Subagent role-class taxonomy added (observe, act, judge, regulate), plumbing rule, metaphor discipline.
 - 2026-06-12 v1.0. Initial portable spec, distilled from AI Shorts ARCH-005 discussion (owner concept, jointly refined).

@@ -13,10 +13,11 @@ Long agentic projects die one of two deaths: the orchestrator's context bloats u
 1. Read `SPEC.md` sections 1 and 2 (ten minutes).
 2. Pick your platform mapping from section 7.
 3. Start with one A0, one observe subagent, one judge subagent and a JSON-file blackboard. Grow only when a new role carries a distinct contract (section 2, role classes).
+4. Define each role's tools, skills, scope, and expected output in a [role capability contract](SPEC.md#role-capability-contract). Run its [capability preflight](SPEC.md#capability-preflight) in the agent's environment before routing work.
 
 ## Status
 
-v1.1, spec stage. First reference implementation planned as a render-QC loop miniature (image pipeline QC with bounded retries).
+v1.2, spec stage. First reference implementation planned as a render-QC loop miniature (image pipeline QC with bounded retries).
 
 ## Author
 
